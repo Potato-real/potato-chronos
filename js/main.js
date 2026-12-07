@@ -1,3 +1,10 @@
+/* ========================================
+   Bloom Valley Nursery - main.js
+   Touchstone 4: Interactivity & Client-Side Data
+   Fixed name validation + stronger form checks
+======================================== */
+
+// ---------- Data structures ----------
 const products = [
   { id: "string-of-pearls", name: "String of Pearls", price: 22.99 },
   { id: "dwarf-lemon", name: "Dwarf Lemon Tree", price: 49.99 },
@@ -10,10 +17,9 @@ const products = [
   { id: "potting-mix", name: "Organic Potting Mix", price: 12.99 }
 ];
 
-
 let wishlist = [];
 
-// wishlist 
+// ---------- Wishlist functions ----------
 function loadWishlist() {
   const saved = localStorage.getItem("bvWishlist");
   if (saved) {
@@ -36,14 +42,11 @@ function addToWishlist(productId) {
   const product = products.find(function (p) {
     return p.id === productId;
   });
-
   if (!product) return;
 
-  // Prevent duplicates
   const alreadyAdded = wishlist.some(function (item) {
     return item.id === productId;
   });
-
   if (alreadyAdded) {
     showWishlistMessage(product.name + " is already on your wishlist.");
     return;
@@ -54,7 +57,6 @@ function addToWishlist(productId) {
     name: product.name,
     price: product.price
   });
-
   saveWishlist();
   updateWishlistUI();
   showWishlistMessage(product.name + " added to your wishlist!");
@@ -83,7 +85,6 @@ function updateWishlistUI() {
   if (countEl) {
     countEl.textContent = wishlist.length;
   }
-
   if (!listEl) return;
 
   listEl.innerHTML = "";
@@ -92,7 +93,6 @@ function updateWishlistUI() {
     if (emptyEl) emptyEl.style.display = "block";
     return;
   }
-
   if (emptyEl) emptyEl.style.display = "none";
 
   wishlist.forEach(function (item) {
@@ -105,7 +105,6 @@ function updateWishlistUI() {
     listEl.appendChild(li);
   });
 
- 
   const removeButtons = listEl.querySelectorAll(".btn-remove");
   removeButtons.forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -124,7 +123,7 @@ function showWishlistMessage(message) {
   }, 2500);
 }
 
-
+// ---------- Form validation functions ----------
 function showFieldError(fieldId, message) {
   const errorEl = document.getElementById(fieldId + "-error");
   const field = document.getElementById(fieldId);
@@ -134,6 +133,7 @@ function showFieldError(fieldId, message) {
   }
   if (field) {
     field.classList.add("input-error");
+    field.setAttribute("aria-invalid", "true");
   }
 }
 
@@ -146,23 +146,25 @@ function clearFieldError(fieldId) {
   }
   if (field) {
     field.classList.remove("input-error");
+    field.removeAttribute("aria-invalid");
   }
 }
 
 function validateName() {
-  const nameField = document.getElementById("fullname");
+  const nameField = document.getElementById("name");
   if (!nameField) return true;
 
   const value = nameField.value.trim();
-  if (value.length === 0) {
-    showFieldError("fullname", "Name is required.");
+
+  if (value === "" || value.length === 0) {
+    showFieldError("name", "Name is required.");
     return false;
   }
   if (value.length < 2) {
-    showFieldError("fullname", "Name must be at least 2 characters.");
+    showFieldError("name", "Name must be at least 2 characters.");
     return false;
   }
-  clearFieldError("fullname");
+  clearFieldError("name");
   return true;
 }
 
@@ -171,11 +173,11 @@ function validateEmail() {
   if (!emailField) return true;
 
   const value = emailField.value.trim();
-  if (value.length === 0) {
+
+  if (value === "" || value.length === 0) {
     showFieldError("email", "Email is required.");
     return false;
   }
-  // Simple email pattern check
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailPattern.test(value)) {
     showFieldError("email", "Please enter a valid email address (example: name@email.com).");
@@ -190,7 +192,8 @@ function validateMessage() {
   if (!messageField) return true;
 
   const value = messageField.value.trim();
-  if (value.length === 0) {
+
+  if (value === "" || value.length === 0) {
     showFieldError("message", "Message is required.");
     return false;
   }
@@ -203,14 +206,17 @@ function validateMessage() {
 }
 
 function validateForm(event) {
+  // Always stop the form from submitting first
   event.preventDefault();
+  event.stopPropagation();
 
+  // Run all checks
   const nameOk = validateName();
   const emailOk = validateEmail();
   const messageOk = validateMessage();
 
   if (nameOk && emailOk && messageOk) {
-
+    // All valid – save name and show success
     const nameValue = document.getElementById("name").value.trim();
     localStorage.setItem("bvContactName", nameValue);
 
@@ -219,7 +225,12 @@ function validateForm(event) {
       successEl.textContent = "Thank you! Your message has been sent.";
       successEl.style.display = "block";
     }
-;
+  } else {
+    // Keep success message hidden if there are errors
+    const successEl = document.getElementById("form-success");
+    if (successEl) {
+      successEl.style.display = "none";
+    }
   }
 }
 
@@ -231,11 +242,9 @@ function loadSavedName() {
   }
 }
 
-
+// ---------- Initialize ----------
 document.addEventListener("DOMContentLoaded", function () {
-
   loadWishlist();
-
 
   const addButtons = document.querySelectorAll(".btn-add-wishlist");
   addButtons.forEach(function (btn) {
@@ -244,7 +253,6 @@ document.addEventListener("DOMContentLoaded", function () {
       addToWishlist(id);
     });
   });
-
 
   const clearBtn = document.getElementById("clear-wishlist");
   if (clearBtn) {
@@ -262,19 +270,25 @@ document.addEventListener("DOMContentLoaded", function () {
     if (nameField) {
       nameField.addEventListener("blur", validateName);
       nameField.addEventListener("input", function () {
-        if (nameField.classList.contains("input-error")) validateName();
+        if (nameField.classList.contains("input-error")) {
+          validateName();
+        }
       });
     }
     if (emailField) {
       emailField.addEventListener("blur", validateEmail);
       emailField.addEventListener("input", function () {
-        if (emailField.classList.contains("input-error")) validateEmail();
+        if (emailField.classList.contains("input-error")) {
+          validateEmail();
+        }
       });
     }
     if (messageField) {
       messageField.addEventListener("blur", validateMessage);
       messageField.addEventListener("input", function () {
-        if (messageField.classList.contains("input-error")) validateMessage();
+        if (messageField.classList.contains("input-error")) {
+          validateMessage();
+        }
       });
     }
 
